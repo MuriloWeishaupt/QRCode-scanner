@@ -1,9 +1,9 @@
-import React, {useState, useEffect} from 'react';
+import React, { useState, useEffect } from 'react';
 import { Text, View, StyleSheet, Button, Linking, ActivityIndicator } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-export default function app() {
+export default function App() {
   const [temPermissao, setTemPermissao] = useState(null);
   const [foiDigitalizado, setFoiDigitalizado] = useState(false);
   const [dadosCodigo, setDadosCodigo] = useState(null);
@@ -12,33 +12,35 @@ export default function app() {
     const solicitarPermissaoCamera = async () => {
       try {
         const { status } = await Camera.requestCameraPermissionsAsync();
-        setTemPermissao(status === "granted");
+        setTemPermissao(status === 'granted');
       } catch (error) {
-        console.error("Erro ao solicitar permissão da câmera", error);
-        setTemPermissao();
+        console.error('Erro ao solicitar permissão da câmera', error);
+        setTemPermissao(false);
       }
     };
 
     solicitarPermissaoCamera();
   }, []);
 
-  const aoDigitalizarCodigo = ({type, data}) => {
+  const aoDigitalizarCodigo = ({ type, data }) => {
     setFoiDigitalizado(true);
     setDadosCodigo(data);
-    alert(`Código do tipo ${type} com dados ${data} foi digitalizado!`)
-  }
+    alert(`Código do tipo ${type} com dados ${data} foi digitalizado!`);
+  };
 
   const abrirLink = async () => {
     const podeAbrir = await Linking.canOpenURL(dadosCodigo);
-    if(podeAbrir) {
+    if (podeAbrir) {
       Linking.openURL(dadosCodigo);
-    } else {alert("O dado escaneado não é um link válido.")}
-  }
+    } else {
+      alert('O dado escaneado não é um link válido.');
+    }
+  };
 
   if (temPermissao === null) {
     return (
-      <View style={StyleSheet.centralizado}>
-        <ActivityIndicator size='large' color='orange' />
+      <View style={styles.centralizado}>
+        <ActivityIndicator size="large" color="orange" />
         <Text>Solicitando permissão para usar câmera...</Text>
       </View>
     );
@@ -46,74 +48,88 @@ export default function app() {
 
   if (temPermissao === false) {
     return (
-      <View style={StyleSheet.centralizado}>
+      <View style={styles.centralizado}>
         <Text>Sem acesso à câmera. Verifique as permissões nas configurações do dispositivo</Text>
       </View>
     );
   }
 
   return (
-    <View style={StyleSheet.container}>
+    <View style={styles.container}>
       <CameraView
         onBarcodeScanned={foiDigitalizado ? undefined : aoDigitalizarCodigo}
         barcodeScannerSettings={{
-          barcodeTypes: ["qr", "pdf417"],
+          barcodeTypes: ['qr', 'pdf417'],
         }}
         style={StyleSheet.absoluteFillObject}
-        />
-        <MaterialCommunityIcons
-          name='qrcode-scan'
-          size={100}
-          color="orange"
-          style={StyleSheet.icone}
-          />
-          <Text style={styles.titulo}>Leitor de QR Code</Text>
+      />
 
-          {foiDigitalizado && (
-            <>
-              <Button
-                  color="orange"
-                  title='Toque para digitalizar novamente'
-                  onPress={() => setFoiDigitalizado(false)}
-                />
-              <View style={StyleSheet.botaoSecundario}>
-                <Button
-                  color="orange"
-                  title={`Abrir Link: ${dadosCodigo}`}
-                  onPress={abrirLink}
-                  />
-              </View>
-            </>
-          )}
+      {/* Camada de sobreposição com conteúdo */}
+      <View style={styles.overlay}>
+        <MaterialCommunityIcons name="qrcode-scan" size={100} color="orange" style={styles.icone} />
+        <Text style={styles.titulo}>Leitor de QR Code</Text>
+
+        {foiDigitalizado && (
+          <>
+            <Button
+              color="orange"
+              title="Toque para digitalizar novamente"
+              onPress={() => setFoiDigitalizado(false)}
+            />
+            <View style={styles.botaoSecundario}>
+              <Button color="orange" title={`Abrir Link`} onPress={abrirLink} />
+              <Text numberOfLines={1} style={styles.linkPreview}>{dadosCodigo}</Text>
+            </View>
+          </>
+        )}
+      </View>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    flexDirection: "column",
-    justifyContent: "center",
   },
 
   centralizado: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+
+  overlay: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    right: 20,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 10,
+    padding: 20,
   },
 
   icone: {
-    marginTop: 20,
+    marginBottom: 10,
   },
 
   titulo: {
     fontSize: 24,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     marginBottom: 20,
-    color: "darkorange",
+    color: 'darkorange',
   },
 
   botaoSecundario: {
     marginTop: 15,
-  }
-})
+    width: '100%',
+  },
+
+  linkPreview: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#555',
+    textAlign: 'center',
+  },
+});
